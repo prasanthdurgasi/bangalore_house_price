@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="container mt-5">
+        <h2>Predicted House Price</h2>
+        <div class="alert alert-success">
+            <h3>₹ {{ prediction }} Lakhs (approx)</h3>
+        </div>
+
+        <h4 class="mt-4">📊 Model Performance</h4>
+        <ul class="list-group">
+            <li class="list-group-item">R² Score: {{ r2 }}</li>
+            <li class="list-group-item">RMSE: {{ rmse }} Lakhs</li>
+        </ul>
+
+        <h4 class="mt-4">📈 Interactive Visualizations</h4>
+        <div id="priceVsSqft"></div>
+        <div id="locationAvgPrice"></div>
+
+        <a href="/predict" class="btn btn-secondary mt-3">Go Back</a>
+    </div>
+
+    <script>
+        // Dataset houses (gray points with tooltips)
+        var trace1 = {
+            x: {{ scatter_x|tojson }},
+            y: {{ scatter_y|tojson }},
+            mode: 'markers',
+            type: 'scatter',
+            name: 'Dataset Houses',
+            text: {{ scatter_x|tojson }}.map((sqft, i) =>
+                  'Sqft: ' + sqft +
+                  '<br>BHK: ' + {{ scatter_bhk|tojson }}[i] +
+                  '<br>Bath: ' + {{ scatter_bath|tojson }}[i] +
+                  '<br>Price: ' + {{ scatter_y|tojson }}[i] + ' Lakhs'),
+            hoverinfo: 'text',
+            marker: { size: 6, color: 'gray', opacity: 0.6 }
+        };
+
+        // Predicted house (red point with tooltip)
+        var trace2 = {
+            x: [{{ input_data.total_sqft }}],
+            y: [{{ prediction }}],
+            mode: 'markers',
+            type: 'scatter',
+            name: 'Predicted House',
+            text: ['Sqft: {{ input_data.total_sqft }}<br>BHK: {{ input_data.bhk }}<br>Bath: {{ input_data.bath }}<br>Price: {{ prediction }} Lakhs'],
+            hoverinfo: 'text',
+            marker: { size: 12, color: 'red' }
+        };
+
+        var layout1 = {
+            title: 'Price vs Total Sqft',
+            xaxis: { title: 'Total Sqft' },
+            yaxis: { title: 'Price (Lakhs)' },
+            showlegend: true  // ✅ Enables legend toggle
+        };
+
+        Plotly.newPlot('priceVsSqft', [trace1, trace2], layout1);
+
+        // Location vs Average Price bar chart
+        var locations = {{ locations|tojson }};
+        var prices = {{ prices|tojson }};
+
+        var trace3 = {
+            x: locations,
+            y: prices,
+            type: 'bar',
+            name: 'Avg Price by Location',
+            text: locations.map((loc, i) => 'Location: ' + loc + '<br>Avg Price: ' + prices[i] + ' Lakhs'),
+            hoverinfo: 'text',
+            marker: { color: locations.map(loc => loc === "{{ input_data.location }}" ? 'red' : 'blue') }
+        };
+
+        var layout2 = {
+            title: 'Top 10 Locations by Average Price',
+            xaxis: { title: 'Location' },
+            yaxis: { title: 'Average Price (Lakhs)' },
+            showlegend: false
+        };
+
+        Plotly.newPlot('locationAvgPrice', [trace3], layout2);
+    </script>
+</body>
+</html>
